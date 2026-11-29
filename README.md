@@ -26,7 +26,7 @@ socialcrawl social-viral "AI coding tools"
 | --- | --- | --- | --- |
 | [`social-viral`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-viral) | a topic | 61 credits | 100 |
 | [`social-pulse`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-pulse) | a brand or topic | 43 credits | 100 |
-| [`social-presence`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-presence) | a brand or public figure, and its website | 23 credits | 43 |
+| [`social-presence`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-presence) | a brand or public figure, and its website | 29 credits | 43 |
 | [`linkedin-marketing`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-linkedin-marketing) | a keyword | 48 credits | 74 |
 | [`tiktok-marketing`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-tiktok-marketing) | a keyword | 38 credits | 55 |
 | [`instagram-marketing`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-instagram-marketing) | a keyword | 39 credits | 60 |
@@ -38,7 +38,7 @@ socialcrawl social-viral "AI coding tools"
 | [`social-teardown`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-teardown) | an account, or several handles of one brand | 74 credits | 100 |
 | [`reddit-marketing`](https://github.com/socialcrawl/workflows/tree/main/skills/socialcrawl-reddit-marketing) | a keyword | 28 credits | 38 |
 
-Each was measured once on 27/11/2026 with nothing cached (on "AI coding tools", "Notion" for social-pulse, "Linear" for social-presence, "Supabase, Firebase, Neon" for competitor-research, one YouTube video for post-tracker, one video per platform for video-teardown, "@notionhq" for social-teardown, "headless CMS" for reddit-marketing); each workflow's page gives its request ids. Every default run fits in the 100 credits a new account starts with. `socialcrawl --help` lists the workflows your version has.
+Each was measured once on 27/11/2026 with nothing cached, and social-presence and linkedin-marketing again on 29/11/2026 for 0.1.3 (on "AI coding tools", "Notion" for social-pulse, "Linear" for social-presence, "Supabase, Firebase, Neon" for competitor-research, one YouTube video for post-tracker, one video per platform for video-teardown, "@notionhq" for social-teardown, "headless CMS" for reddit-marketing); each workflow's page gives its request ids. Every default run fits in the 100 credits a new account starts with. `socialcrawl --help` lists the workflows your version has.
 
 ## Example
 
