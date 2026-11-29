@@ -72,7 +72,9 @@ export function activityCall(platform: string, handle: string, url: string | nul
       return { endpoint: "threads/user/posts", params: { handle: handle.replace(/^@/, "") } };
     case "linkedin":
       if (url && /\/in\//.test(url)) return { endpoint: "linkedin/profile/posts", params: { url } };
-      return { why: "LinkedIn company posts need the company's numeric id, which a name search does not give" };
+      // A company page link goes straight to its posts: the API resolves it to the company id (29/11/2026).
+      if (url && /linkedin\.com\/(company|school)\//i.test(url)) return { endpoint: "linkedin/company/posts", params: { url, sort_by: "recent" } };
+      return { why: "no LinkedIn page link came back to read its posts from" };
     default:
       return { why: `no recent-posts read for ${platform}` };
   }

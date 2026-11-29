@@ -1,6 +1,6 @@
 // /linkedin-marketing, run: the week's posts on the keyword (topic-filtered, max_pages always
-// sent), members' posts above the floor against their own earlier posts, and the comments of
-// the two most liked posts.
+// sent), members' and companies' posts above the floor against their own earlier posts (a
+// company's read from its page link), and the comments of the two most liked posts.
 import type { CostLedger, Meta } from "../../engine/rates.ts";
 import { commentsOf, rowsOf } from "../../engine/rows.ts";
 import type { CommentRow, Row } from "../../engine/rows.ts";
@@ -13,7 +13,7 @@ import { candidatesOf } from "./linkedin.ts";
 
 const DAY = 86_400_000;
 export const PAGES = { default: 3, deep: 6 };
-/** Credits for members' earlier posts (5 a member). */
+/** Credits for authors' earlier posts (5 an author, member or company). */
 export const BASELINE_CREDITS = { default: 25, deep: 50 };
 
 export interface LinkedInInput {
@@ -47,8 +47,9 @@ export async function runLinkedIn(session: Session, input: LinkedInInput, opts: 
   const { people, companies } = candidatesOf(rows, window.since, window.until);
 
   const shares = Object.fromEntries(VIRAL_PLATFORMS.map((p) => [p, p === "linkedin" ? (opts.deep ? BASELINE_CREDITS.deep : BASELINE_CREDITS.default) : 0])) as Record<ViralPlatform, number>;
-  const { plans, pages: basePages } = await readBaselines(session, people, shares, opts.now);
-  const result = rankViral(people, plans, basePages, { now });
+  const measured = [...people, ...companies];
+  const { plans, pages: basePages } = await readBaselines(session, measured, shares, opts.now);
+  const result = rankViral(measured, plans, basePages, { now });
 
   const comments: LinkedInOutput["comments"] = [];
   for (const post of [...rows].filter((r) => r.url).sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0)).slice(0, 2)) {

@@ -37,6 +37,10 @@ export interface Row {
   sound?: { id: string | null; title: string | null; original: boolean | null };
   /** YouTube only: a Short or a regular upload, from `ext.content_type`. Shorts are compared only with Shorts. Absent when unknown. */
   format?: "short" | "long";
+  /** TikTok only: TikTok says the video ran as an ad (`ext.ran_as_ad`), so paid reach is in its views. Absent unless true. */
+  ranAsAd?: true;
+  /** TikTok only: TikTok labels the video as made with AI (`ext.created_by_ai`). Absent unless true. */
+  aiMade?: true;
 }
 
 /** The slice of a stored call the engine reads (the prototype's CallRecord fits). */
@@ -96,13 +100,15 @@ export function rowOf(post: any, platform: Platform, requestId: string | null): 
   const text = String(post.content?.text ?? "");
   const ext = post.ext ?? {};
   const e = post.engagement ?? {};
-  const extras: Pick<Row, "hashtags" | "sound" | "format"> = {};
+  const extras: Pick<Row, "hashtags" | "sound" | "format" | "ranAsAd" | "aiMade"> = {};
   if (Array.isArray(ext.hashtags)) extras.hashtags = ext.hashtags.filter((h: unknown): h is string => typeof h === "string");
   const soundId = str(ext.music_id) ?? str(ext.music?.id);
   const soundTitle = str(ext.music_title) ?? str(ext.music?.track_title);
   if (soundId || soundTitle) extras.sound = { id: soundId, title: soundTitle, original: typeof ext.music_is_original === "boolean" ? ext.music_is_original : null };
   if (platform === "youtube" && ext.content_type === "short") extras.format = "short";
   else if (platform === "youtube" && ext.content_type === "video") extras.format = "long";
+  if (platform === "tiktok" && ext.ran_as_ad === true) extras.ranAsAd = true;
+  if (platform === "tiktok" && ext.created_by_ai === true) extras.aiMade = true;
   return {
     ...extras,
     platform,

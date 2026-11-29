@@ -1,5 +1,6 @@
 // /linkedin-marketing against a fake API: the search walks its pages with max_pages, people's
-// posts are measured against their earlier posts, companies are counted but not measured, the
+// and company posts are measured against their author's earlier posts (a company's from its page
+// link, which the API resolves since 29/11/2026), the
 // comments are read for questions, and a whole run passes the engine's validator.
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -35,6 +36,7 @@ function liApi() {
       calls.push({ path: p, params });
       if (p === "linkedin/search/posts") return searchPage(POSTS, "req-li-search", false);
       if (p === "linkedin/profile/posts") return profilePage(String(params.url).match(/\/in\/([^/]+)/)![1], 20);
+      if (p === "linkedin/company/posts") return profilePage(String(params.url).match(/\/company\/([^/]+)/)![1], 40);
       if (p === "linkedin/post/comments") return commentsPage(["How does it handle a large repo?", "Great write-up", "Is there a free tier?"], `req-li-comments-${calls.length}`);
       throw new ApiError(404, { success: false, error: { type: "NOT_FOUND", message: `no answer for ${p}` }, request_id: `req-nf${calls.length}` });
     },
@@ -73,7 +75,7 @@ describe("linkedin-marketing: pure parts", () => {
 });
 
 describe("linkedin-marketing: the calls", () => {
-  it("searches the week with the topic filter and max_pages, then measures people only, then reads comments", async () => {
+  it("searches the week with the topic filter and max_pages, then measures members and companies, then reads comments", async () => {
     const r = await runOnce();
     assert.equal(r.code, EXIT.ok, r.err.join("\n"));
     const search = r.api.calls.find((c) => c.path === "linkedin/search/posts")!;
@@ -82,8 +84,12 @@ describe("linkedin-marketing: the calls", () => {
     assert.equal(search.params.max_pages, 3);
     const profiles = r.api.calls.filter((c) => c.path === "linkedin/profile/posts").map((c) => c.params.url);
     assert.ok(profiles.includes("https://www.linkedin.com/in/dev-lead/"));
-    assert.ok(!profiles.some((u) => /small-poster|company/.test(String(u))), "no member under the floor, no company");
+    assert.ok(!profiles.some((u) => /small-poster|company/.test(String(u))), "no member under the floor; a company is read on its own lane");
     for (const c of r.api.calls.filter((x) => x.path === "linkedin/profile/posts")) assert.equal(c.params.relevant_to, undefined);
+    // A company's earlier posts come from its page link: no id lookup, no linkedin/company call.
+    const company = r.api.calls.filter((c) => c.path === "linkedin/company/posts");
+    assert.deepEqual(company.map((c) => [c.params.url, c.params.sort_by, c.params.max_pages, c.params.relevant_to]), [["https://www.linkedin.com/company/acme-tools/", "recent", 1, undefined]]);
+    assert.equal(r.api.calls.filter((c) => c.path === "linkedin/company").length, 0);
     assert.equal(r.api.calls.filter((c) => c.path === "linkedin/post/comments").length, 2);
   });
 });
@@ -103,6 +109,12 @@ describe("linkedin-marketing: a whole run", () => {
 
   it("measures a member's post against their earlier posts", async () => {
     assert.match((await runOnce()).read("report.md"), /15x their median likes over 10 earlier posts/);
+  });
+
+  it("measures a company's post against the company's earlier posts", async () => {
+    const md = (await runOnce()).read("report.md");
+    assert.match(md, /Acme-tools at 10x their median likes over 10 earlier posts/);
+    assert.doesNotMatch(md, /counted here but not measured/);
   });
 
   it("names companies and members over 10,000 followers only, and quotes comment questions without names", async () => {
@@ -146,7 +158,9 @@ describe("linkedin-marketing: a whole run", () => {
   it("says '1 LinkedIn post broke out at 3x its author's usual likes' in the singular", async () => {
     const api = liApi();
     const base = api.call;
-    api.call = async (p: string, params: Params = {}) => (p === "linkedin/profile/posts" && String(params.url).includes("big-voice") ? profilePage("big-voice", 60) : base(p, params));
+    // big-voice at its usual likes, and the company at its usual likes too, leaves dev-lead alone.
+    api.call = async (p: string, params: Params = {}) =>
+      p === "linkedin/profile/posts" && String(params.url).includes("big-voice") ? profilePage("big-voice", 60) : p === "linkedin/company/posts" ? profilePage("acme-tools", 400) : base(p, params);
     const md = (await runOnce(api)).read("report.md");
     assert.match(md, /1 LinkedIn post broke out this week at 3x its author's usual likes/);
   });
@@ -164,8 +178,7 @@ describe("linkedin-marketing: a whole run", () => {
     const r = await runOnce();
     const ev = JSON.parse(r.read("evidence.json")) as EvidenceJson;
     const whys = ev.unverified.map((u) => `${u.what}: ${u.why}`).join("\n");
-    assert.match(whys, /company/i);
-    assert.match(whys, /numeric id/);
+    assert.doesNotMatch(whys, /numeric id/);
     assert.match(r.read("report.md"), /LinkedIn gives no view counts/);
     assert.match(r.read("report.md"), /no labels on LinkedIn comments/);
   });

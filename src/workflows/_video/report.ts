@@ -167,6 +167,7 @@ export function videoResult(spec: VideoSpec, run: VideoRun, session: Session, ar
   for (const e of session.errors) ev.unknown({ what: `${e.stage} failed`, why: `${e.status ?? "no status"} ${e.message}`.trim() });
 
   // ── Sections ──
+  const labelledRows = viral.slice(0, TOP_ROWS).filter((i) => i.row.ranAsAd || i.row.aiMade);
   const sections: ReportInput["sections"] = [];
   const brokeRows = viral.slice(0, TOP_ROWS).map((i, k) => [
     String(k + 1),
@@ -189,6 +190,10 @@ export function videoResult(spec: VideoSpec, run: VideoRun, session: Session, ar
           : `No ${P} could be measured: the searches found no candidate above the floor with a baseline [${F1.id}].`,
       brokeRows.length ? "\n" + table(["#", "Account", "Published", "× its usual views", "Views", "Baseline", "Length", "Hook", "Link"], brokeRows) : "",
       flagged.length ? "\n" + flagged.map((i) => `- ${label(i.row)}: ${FLAG_LABEL[i.flag!.flag!]} [${itemFinding.get(i.row.id) ?? F1.id}].`).join("\n") : "",
+      // What TikTok itself says about a break-out (ext.ran_as_ad, ext.created_by_ai, published 29/11/2026).
+      labelledRows.length
+        ? "\n" + labelledRows.flatMap((i) => [i.row.ranAsAd ? `- ${label(i.row)}: TikTok says it ran as an ad [${itemFinding.get(i.row.id) ?? F1.id}].` : "", i.row.aiMade ? `- ${label(i.row)}: TikTok labels it as made with AI [${itemFinding.get(i.row.id) ?? F1.id}].` : ""]).filter(Boolean).join("\n")
+        : "",
     ].join("\n"),
   });
 
@@ -273,6 +278,8 @@ export function videoResult(spec: VideoSpec, run: VideoRun, session: Session, ar
   const licensed = viral.filter((i) => traitsOf(i.row).sound === "licensed").length;
   if (licensed) wont.push(["A licensed sound that is trending now", String(licensed), "a trending sound can be stale within weeks"]);
   if (flagged.length) wont.push(["Engagement that looks unusual (inferred)", String(flagged.length), "likes per view far from the run's median"]);
+  const paid = viral.filter((i) => i.row.ranAsAd).length;
+  if (paid) wont.push(["Paid reach: TikTok says it ran as an ad", String(paid), "part of its views were bought, so its multiple is not only the post's own"]);
   sections.push({
     title: "What will not copy",
     body: wont.length ? table(["What", "Break-outs", "Why it may not copy"], wont) : `No break-out here rests on a large audience, a comment gate, a trending sound or unusual engagement [${F1.id}].`,

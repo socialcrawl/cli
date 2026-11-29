@@ -223,7 +223,7 @@ export function buildResult(run: RedditRun, meta: Meta, records: (ResponseRecord
       `Topic filter on both searches: "${run.topic}" (relevance=filter). Off-topic rows the filter dropped: ${n(dropped)}; kept: ${n(kept)}.`,
       `A thread's multiple is its score over the median score of its community's top posts of the month posted before it, the thread left out. No number under ${MIN_PEERS} such posts. 3 or more is a break-out; 1.5 to 3 above usual.`,
       `Comment labels are the API's: question, complaint and buying intent at p ${LABEL_CUT} or more; sentiment on five levels, 3 and 4 positive, 0 and 1 negative.`,
-      `Threads worth a reply: asked within ${OPPORTUNITY_DAYS} days, labelled as asking for a recommendation, comparing options or switching away (or titled as a question), never promotional ones.`,
+      `Threads worth a reply: asked within ${OPPORTUNITY_DAYS} days, labelled as asking for a recommendation, comparing options or switching away (or titled as a question), never promotional ones, and never a thread Reddit marks locked or archived.`,
       "Members of Reddit are not named; threads and comments are quoted and linked.",
     ],
   };

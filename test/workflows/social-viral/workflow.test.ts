@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { ENGINE_SECTIONS } from "../../../src/engine/outputs.ts";
+import { ENGINE_SECTIONS, renderReport } from "../../../src/engine/outputs.ts";
 import { rowsOf } from "../../../src/engine/rows.ts";
 import type { EvidenceJson } from "../../../src/engine/evidence.ts";
 import { validateReport } from "../../../src/engine/validate.ts";
@@ -198,6 +198,20 @@ describe("social-viral: a whole run on the recorded responses", () => {
     const md = r.read("report.md");
     assert.ok(!/\d\.\d{2}x/.test(md), "a multiple with two decimals");
     assert.ok(!/median [\d,]+\.\d/.test(md), "a median with a decimal");
+  });
+
+  it("notes a TikTok break-out that TikTok says ran as an ad or was made with AI (29/11/2026)", async () => {
+    const api = recordedApi();
+    const session = new Session({ dir: mkdtempSync(path.join(tmpdir(), "sc-viral-")), kit: api, budget: new Budget(100), skill: "social-viral", version: "0.1.0", now: () => RUN_AT });
+    const input = { topic: "AI coding tools", since: "2026-11-19", until: "2026-11-26" };
+    const out = await runViral(session, input, { now: () => RUN_AT });
+    // The recorded run's TikTok rows predate the labels, so the first break-out is given them (only TikTok rows carry them live).
+    const top = out.result.items.find((i) => i.viral)!;
+    top.row = { ...top.row, ranAsAd: true, aiMade: true };
+    const md = renderReport(buildResult(out, input, false).report);
+    const row = md.split("\n").find((l) => l.startsWith("|") && l.includes("ran as an ad (TikTok says)"));
+    assert.ok(row && /made with AI/.test(row), md.split("## What won't copy")[0].slice(-2000));
+    assert.match(md.split("## What won't copy")[1].split("## ")[0], /TikTok says ran as an ad/);
   });
 
   it("lists a post whose author's earlier posts were too small a base, with the reason", async () => {

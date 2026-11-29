@@ -91,13 +91,12 @@ export function buildResult(out: LinkedInOutput, input: LinkedInInput, deep: boo
     method: "a comment ending in a question mark; LinkedIn comments carry no labels",
   });
 
-  // What LinkedIn does not give, and what was not read.
-  if (out.companies.length) ev.unknown({ what: `${out.companies.length} company post${out.companies.length === 1 ? "" : "s"} above the floor`, why: "not measured: a company's earlier posts need its numeric id, which the post search does not give" });
+  // What was not read.
   const unread = new Map<string, number>();
   for (const u of out.result.unread) unread.set(u.reason, (unread.get(u.reason) ?? 0) + 1);
-  for (const [reason, c] of unread) ev.unknown({ what: `${c} member post${c === 1 ? "" : "s"} above the floor with no multiple`, why: reason === "budget" ? "not measured: the run's share for members' earlier posts was used up; --deep reads more" : `not measured: ${reason.replace(/_/g, " ")}` });
+  for (const [reason, c] of unread) ev.unknown({ what: `${c} post${c === 1 ? "" : "s"} above the floor with no multiple`, why: reason === "budget" ? "not measured: the run's share for authors' earlier posts was used up; --deep reads more" : `not measured: ${reason.replace(/_/g, " ")}` });
   const tooFew = out.result.items.filter((i) => i.breakout.band === "too_few").length;
-  if (tooFew) ev.unknown({ what: `${tooFew} member post${tooFew === 1 ? "" : "s"} with no multiple`, why: `not measured: their authors had fewer than ${MIN_PEERS} earlier posts to compare with` });
+  if (tooFew) ev.unknown({ what: `${tooFew} post${tooFew === 1 ? "" : "s"} with no multiple`, why: `not measured: their authors had fewer than ${MIN_PEERS} earlier posts to compare with` });
   for (const i of out.result.items.filter((x) => x.breakout.band === "base_too_small")) ev.unknown({ what: who(i.row), why: `not measured: ${describeBreakout(i.breakout)}` });
   for (const e of out.errors) ev.unknown({ what: `${e.stage}, ${e.endpoint}`, why: `the API answered ${e.status ?? "an error"}${e.requestId ? ` (${e.requestId})` : ""}: ${e.message}` });
   for (const nr of out.notRead) ev.unknown({ what: `${nr.stage}, ${nr.endpoint}`, why: nr.limit === "stage" ? "not sent: this stage's share was used up" : "not sent: this run's credits were used up" });
@@ -108,7 +107,7 @@ export function buildResult(out: LinkedInOutput, input: LinkedInInput, deep: boo
 
   const shown = viral.length ? viral.slice(0, 15) : out.result.items.filter((i) => i.breakout.multiple !== null).slice(0, 5);
   const breakouts = [
-    `Members' posts with ${LI_FLOOR} likes or more, each against the same member's earlier posts. LinkedIn gives no view counts, so posts are compared on likes.`,
+    `Posts with ${LI_FLOOR} likes or more, each against the same member's or company's earlier posts. LinkedIn gives no view counts, so posts are compared on likes.`,
     "",
     ...(shown.length
       ? [
@@ -121,7 +120,7 @@ export function buildResult(out: LinkedInOutput, input: LinkedInInput, deep: boo
             return `| ${k + 1}${ref(i)} | ${post} | ${b.multiple === null ? "?" : formatNumber(b.multiple)}x | ${b.value === null ? "?" : n(b.value)} | median ${b.base === null ? "?" : n(Math.round(b.base))} over ${b.peers} posts |`;
           }),
         ]
-      : ["No member's post was above the floor with enough earlier posts to compare."]),
+      : ["No post was above the floor with enough earlier posts to compare."]),
   ].join("\n");
 
   const topAuthors = listed.slice(0, 10);
@@ -145,7 +144,7 @@ export function buildResult(out: LinkedInOutput, input: LinkedInInput, deep: boo
 
   const wontCopy = [
     "A multiple compares a post with its author's own usual likes. A member with a small following can break out with fewer likes than a large account's ordinary post, so copy the format and the opening line, then judge the result against your own earlier posts.",
-    "Company pages are counted here but not measured; their reach depends on followers and paid promotion the search does not show.",
+    "A company page's reach also depends on its followers and on paid promotion, which the search does not show; compare a company's post with the company's own earlier posts, as this report does.",
   ].join("\n\n");
   const next = [
     "Read the same keyword across every platform:",
@@ -153,18 +152,18 @@ export function buildResult(out: LinkedInOutput, input: LinkedInInput, deep: boo
     "```bash",
     `socialcrawl social-viral "${input.topic}"`,
     "```",
-    ...(deep ? [] : ["", "Read the month and more members' earlier posts:", "", "```bash", `socialcrawl linkedin-marketing "${input.topic}" --deep`, "```"]),
+    ...(deep ? [] : ["", "Read the month and more authors' earlier posts:", "", "```bash", `socialcrawl linkedin-marketing "${input.topic}" --deep`, "```"]),
   ].join("\n");
 
   const methodNotes = [
     `Searched LinkedIn posts for "${input.topic}" in the past ${period}, ${deep ? PAGES.deep : PAGES.default} pages, kept when judged on topic.`,
-    `A break-out is a member's post at 3x or more the median likes of their earlier posts, over at least ${MIN_PEERS} of them, read only for posts with ${LI_FLOOR} likes or more. Earlier posts cost 5 credits a member, up to ${deep ? BASELINE_CREDITS.deep : BASELINE_CREDITS.default} credits a run.`,
-    "LinkedIn gives no view counts and no labels on comments, and a company's own posts need a numeric id the search does not give.",
+    `A break-out is a post at 3x or more the median likes of its author's earlier posts, over at least ${MIN_PEERS} of them, read only for posts with ${LI_FLOOR} likes or more. A company's earlier posts are read from its page link. Earlier posts cost 5 credits an author, up to ${deep ? BASELINE_CREDITS.deep : BASELINE_CREDITS.default} credits a run.`,
+    "LinkedIn gives no view counts and no labels on comments.",
     `LinkedIn's post search gives no follower counts, so a member is described, not named, unless a count of ${n(NAME_FLOOR)} or more was read; companies are named.`,
   ];
 
   const chart: BarChart = {
-    title: "Break-outs by multiple, against each member's earlier posts",
+    title: "Break-outs by multiple, against each author's earlier posts",
     unit: "x",
     bars: viral.slice(0, 10).map((i) => ({ label: who(i.row), value: i.breakout.multiple ?? 0, note: describeBreakout(i.breakout), finding: findingOf.get(i) })),
   };
@@ -227,7 +226,7 @@ export const workflow: Workflow = {
     return {
       expected: pages * 6 + base + 10,
       max: Math.min(pages * 13 + base + 10, args.deep ? 250 : 100),
-      lines: [`Search: ${pages} pages of LinkedIn posts, about 6 credits a page with the topic filter.`, `Members' earlier posts: up to ${base} credits (5 a member). Comments on the 2 most liked posts: 10 credits.`],
+      lines: [`Search: ${pages} pages of LinkedIn posts, about 6 credits a page with the topic filter.`, `Members' and companies' earlier posts: up to ${base} credits (5 an author). Comments on the 2 most liked posts: 10 credits.`],
     };
   },
   async run(session, args) {

@@ -38,6 +38,8 @@ export const RATES: Record<string, Rate> = {
   "twitter/user/tweets": { page: 1, walks: true },
   "twitter/profile": { page: 1, walks: false },
   "twitter/tweet": { page: 1, walks: false },
+  /** The whole X Article of a post (title, text, word count): 1 credit; a post that is no article is a free 404. */
+  "twitter/article": { page: 1, walks: false },
   "twitter/tweet/replies": { page: 1, walks: true },
   "twitter/tweet/retweeters": { page: 1, walks: true },
   "twitter/tweet/transcript": { page: 10, walks: false },

@@ -83,6 +83,16 @@ describe("the baseline plan", () => {
     assert.equal([...summary.values()][0].posts, 25);
   });
 
+  it("reads a LinkedIn company author's earlier posts from its company page link (the API resolves the link, 29/11/2026)", () => {
+    const company = row({ platform: "linkedin", author: "microsoft", authorUrl: "https://www.linkedin.com/company/microsoft" });
+    assert.deepEqual(timelineCall(company), { endpoint: "linkedin/company/posts", params: { url: "https://www.linkedin.com/company/microsoft", sort_by: "recent", max_pages: 1 } });
+    const member = row({ platform: "linkedin", author: "a-member", authorUrl: "https://www.linkedin.com/in/a-member" });
+    assert.deepEqual(timelineCall(member), { endpoint: "linkedin/profile/posts", params: { url: "https://www.linkedin.com/in/a-member" } });
+    const plan = planBaselines([company, { ...member, id: "2" }], "linkedin", { budget: 10 });
+    assert.deepEqual(plan.steps.map((s) => s.endpoint).sort(), ["linkedin/company/posts", "linkedin/profile/posts"]);
+    assert.equal(plan.credits, 10);
+  });
+
   it("skips a row that lacks the id its baseline needs, instead of guessing", () => {
     assert.equal(timelineCall(row({ platform: "youtube", channelId: null })), null);
     const plan = planBaselines([row({ platform: "youtube", id: "s1", author: "@chan", channelId: null })], "youtube");

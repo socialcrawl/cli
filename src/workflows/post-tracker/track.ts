@@ -25,6 +25,8 @@ export function postOf(url: string): PostRef {
   const u = url.trim();
   let m: RegExpMatchArray | null;
   if ((m = u.match(/(?:x|twitter)\.com\/[^/]+\/status\/(\d+)/i))) return { platform: "x", id: m[1], endpoint: "twitter/tweet" };
+  // An X Article's own link (x.com/i/article/<id>): twitter/tweet reads its post since 29/11/2026. The article id is not the post id, so its history is kept apart.
+  if ((m = u.match(/(?:x|twitter)\.com\/i\/article\/(\d+)/i))) return { platform: "x", id: `article-${m[1]}`, endpoint: "twitter/tweet" };
   if ((m = u.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i))) return { platform: "tiktok", id: m[1], endpoint: "tiktok/post" };
   if ((m = u.match(/instagram\.com\/(?:[^/]+\/)?(?:reel|reels|p|tv)\/([\w-]+)/i))) return { platform: "instagram", id: m[1], endpoint: "instagram/post" };
   if ((m = u.match(/youtube\.com\/shorts\/([\w-]{11})/i))) return { platform: "youtube", id: m[1], endpoint: "youtube/video", short: true };
@@ -167,7 +169,8 @@ export async function trackPost(session: Session, args: WorkflowArgs, deps: Trac
   for (let k = 0; k < times; k++) {
     if (k > 0) await sleep(everyMs);
     const at = k === 0 ? args.now : new Date(args.now.getTime() + k * everyMs);
-    const rec = await session.call(`reading:${ref.platform}`, ref.endpoint, { url });
+    // A reading needs the numbers only: an X Article's body (read by default since 29/11/2026) is left off.
+    const rec = await session.call(`reading:${ref.platform}`, ref.endpoint, ref.endpoint === "twitter/tweet" ? { url, article: false } : { url });
     if (!rec) break;
     const row = rowsOf(rec)[0];
     if (!row) break;

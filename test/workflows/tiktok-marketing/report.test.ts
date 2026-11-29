@@ -131,6 +131,28 @@ describe("tiktok-marketing: the report", () => {
     assert.match(md, /comment/i, "the comment-gated break-out is named as a trait that will not copy");
   });
 
+  it("says when TikTok reports a break-out ran as an ad or was made with AI (ext.ran_as_ad, created_by_ai, 29/11/2026)", async () => {
+    const paid = { ...A1, post: { ...A1.post, ext: { ...A1.post.ext, ran_as_ad: true, created_by_ai: true } } };
+    const over = [
+      { endpoint: "tiktok/search", when: (p: Record<string, unknown>) => p.sort_by === undefined, data: { items: [paid, B1], relevance: { mode: "filter", rows: 2, kept: 2, dropped: 0 } } },
+      { endpoint: "tiktok/search", when: (p: Record<string, unknown>) => p.sort_by === "most-liked", data: { items: [paid], relevance: { mode: "filter", rows: 1, kept: 1, dropped: 0 } } },
+    ];
+    const { session } = fakeSession(world(over), 60);
+    const out = await workflow.run(session, ARGS);
+    const md = renderReport(out.report);
+    const broke = md.split("## What broke out")[1].split("## ")[0];
+    assert.match(broke, /- @bigco: TikTok says it ran as an ad \[F\d+\]\./);
+    assert.match(broke, /- @bigco: TikTok labels it as made with AI \[F\d+\]\./);
+    assert.match(md.split("## What will not copy")[1].split("## ")[0], /Paid reach: TikTok says it ran as an ad \| 1 \|/);
+    const v = validateReport(md, out.report.evidence.toJSON(out.report.meta), { requiredSections: ["In short", ...REPORT_SECTIONS, ...ENGINE_SECTIONS], summarySection: "In short", engineSections: ENGINE_SECTIONS });
+    assert.deepEqual(v.problems, []);
+  });
+
+  it("adds no ad or AI line when TikTok says neither", async () => {
+    const { md } = await result();
+    assert.doesNotMatch(md, /ran as an ad|made with AI/);
+  });
+
   it("cites only requests the run made", async () => {
     const { out, session } = await result();
     const made = session.ledger.requestIds();

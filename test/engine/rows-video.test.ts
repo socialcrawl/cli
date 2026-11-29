@@ -83,3 +83,19 @@ describe("rows: YouTube formats", () => {
     assert.equal(b.multiple, 30);
   });
 });
+
+describe("rows: TikTok's paid and AI labels (29/11/2026)", () => {
+  it("reads ran_as_ad and created_by_ai when TikTok says yes, as tiktok/search sends them (req-E9sFHB8v31ypdp8P)", () => {
+    const r = rowOf({ id: "t1", author: { username: "u1" }, content: { text: "" }, ext: { ran_as_ad: true, created_by_ai: true } }, "tiktok", null);
+    assert.equal(r.ranAsAd, true);
+    assert.equal(r.aiMade, true);
+  });
+
+  it("leaves both out when TikTok says no or sends nothing, so a plain row is unchanged", () => {
+    const no = rowOf({ id: "t2", author: { username: "u2" }, content: { text: "" }, ext: { ran_as_ad: false, created_by_ai: false } }, "tiktok", null);
+    assert.equal("ranAsAd" in no, false);
+    assert.equal("aiMade" in no, false);
+    const none = rowOf({ id: "t3", author: { username: "u3" }, content: { text: "" }, ext: {} }, "tiktok", null);
+    assert.equal("ranAsAd" in none, false);
+  });
+});

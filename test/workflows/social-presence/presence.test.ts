@@ -50,8 +50,11 @@ describe("activityCall", () => {
     assert.deepEqual(activityCall("threads", "acme_notes", null), { endpoint: "threads/user/posts", params: { handle: "acme_notes" } });
     assert.deepEqual(activityCall("linkedin", "jane", "https://www.linkedin.com/in/jane/"), { endpoint: "linkedin/profile/posts", params: { url: "https://www.linkedin.com/in/jane/" } });
   });
-  it("cannot read a LinkedIn company's posts from a name search, and says why", () => {
-    assert.deepEqual(activityCall("linkedin", "acmenotes", "https://www.linkedin.com/company/acmenotes/"), { why: "LinkedIn company posts need the company's numeric id, which a name search does not give" });
+  it("reads a LinkedIn company's posts from its page link (the API resolves the link since 29/11/2026)", () => {
+    assert.deepEqual(activityCall("linkedin", "acmenotes", "https://www.linkedin.com/company/acmenotes/"), { endpoint: "linkedin/company/posts", params: { url: "https://www.linkedin.com/company/acmenotes/", sort_by: "recent" } });
+  });
+  it("says why when a LinkedIn account comes without a page link", () => {
+    assert.deepEqual(activityCall("linkedin", "acmenotes", null), { why: "no LinkedIn page link came back to read its posts from" });
   });
 });
 

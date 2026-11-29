@@ -27,6 +27,7 @@ function presenceApi(find: ApiBody = ACME, quoteHold = 21) {
       if (p === "prism/find-accounts") return find;
       if (p === "twitter/user/tweets") return postsPage("acmenotes", [1, 3, 8, 20, 40, 70]);
       if (p === "youtube/channel/videos") return postsPage("@acmenotes", [2, 9, 15, 33, 60, 90], 5_000);
+      if (p === "linkedin/company/posts") return postsPage("acmenotes", [4, 11, 25, 50], 0);
       throw new ApiError(404, { success: false, error: { type: "NOT_FOUND", message: `no answer for ${p}` }, request_id: `req-nf${calls.length}` });
     },
     async balance(): Promise<ApiBody> {
@@ -70,7 +71,8 @@ describe("social-presence: the calls", () => {
 
   it("reads recent posts only for linked or judged accounts", async () => {
     const r = await runOnce();
-    assert.deepEqual(r.api.calls.slice(2).map((c) => c.path).sort(), ["twitter/user/tweets", "youtube/channel/videos"]);
+    assert.deepEqual(r.api.calls.slice(2).map((c) => c.path).sort(), ["linkedin/company/posts", "twitter/user/tweets", "youtube/channel/videos"]);
+    assert.equal(r.api.calls.find((c) => c.path === "linkedin/company/posts")!.params.url, "https://www.linkedin.com/company/acmenotes/");
   });
 });
 
@@ -94,12 +96,13 @@ describe("social-presence: a whole run", () => {
     assert.match(md, /links to acmenotes\.example in its website field/);
   });
 
-  it("gives each read account's last post and posts in 30 days, and says why LinkedIn's were not read", async () => {
+  it("gives each read account's last post and posts in 30 days, LinkedIn's company page included", async () => {
     const r = await runOnce();
     const md = r.read("report.md");
     assert.match(md, /26\/11\/2026/);
+    assert.match(md.split("## How this was read")[1].split("## ")[0], /activity:linkedin, linkedin\/company\/posts: read 4 rows/);
     const ev = JSON.parse(r.read("evidence.json")) as EvidenceJson;
-    assert.ok(ev.unverified.some((u) => /LinkedIn/.test(u.what) && /numeric id/.test(u.why)), JSON.stringify(ev.unverified));
+    assert.ok(!ev.unverified.some((u) => /numeric id/.test(u.why)), JSON.stringify(ev.unverified));
   });
 
   it("never names an unconfirmed account under 10,000 followers", async () => {

@@ -98,7 +98,9 @@ export const ADAPTERS: Record<Adapter["platform"], Adapter> = {
     profile: (t) => ({ endpoint: t.linkedinKind === "company" ? "linkedin/company" : "linkedin/profile", params: { url: t.url } }),
     timeline: (t, p, w) =>
       t.linkedinKind === "company"
-        ? [walk("linkedin/company/posts", { company_id: p.id ?? t.handle }, w)]
+        ? // The id from the profile answer saves the API a lookup; without one, the page link is enough (29/11/2026).
+          // Newest first, as every other timeline walk reads (the default order mixes in older top posts).
+          [walk("linkedin/company/posts", { ...(p.id ? { company_id: p.id } : { url: t.url }), sort_by: "recent" }, w)]
         : [{ endpoint: "linkedin/profile/posts", params: { url: t.url, ...(w.since ? { since: w.since } : {}), ...(w.until ? { until: w.until } : {}) } }],
     comments: (u) => ({ endpoint: "linkedin/post/comments", params: { url: u, max_pages: 1 } }),
     transcript: () => null,

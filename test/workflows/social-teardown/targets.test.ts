@@ -35,6 +35,15 @@ describe("reading what the person typed", () => {
     assert.equal(parseTarget("https://www.linkedin.com/in/satyanadella").linkedinKind, "member");
   });
 
+  it("reads the LinkedIn links LinkedIn itself uses: country hosts, schools, guest pages, names with dots", () => {
+    assert.deepEqual(parseTarget("https://uk.linkedin.com/company/booking.com"), { platform: "linkedin", handle: "booking.com", linkedinKind: "company", url: "https://uk.linkedin.com/company/booking.com" });
+    assert.equal(parseTarget("https://www.linkedin.com/school/stanford-university/").linkedinKind, "company");
+    assert.equal(parseTarget("https://www.linkedin.com/school/stanford-university/").handle, "stanford-university");
+    const guest = parseTarget("https://www.linkedin.com/organization-guest/company/microsoft");
+    assert.deepEqual([guest.linkedinKind, guest.handle], ["company", "microsoft"]);
+    assert.equal(parseTarget("https://de.linkedin.com/in/satyanadella").linkedinKind, "member");
+  });
+
   it("sends a post link to video-teardown instead of guessing", () => {
     assert.throws(() => parseTarget("https://x.com/treg_ai/status/2125546075855741424"), (e: Error) => e instanceof TargetError && /video-teardown/.test(e.message));
     assert.throws(() => parseTarget("https://www.tiktok.com/@khaby.lame/video/7300000000000000000"), TargetError);

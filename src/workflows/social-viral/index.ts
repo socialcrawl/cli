@@ -201,7 +201,8 @@ export function buildResult(out: ViralRunOutput, input: PlanInput, deep: boolean
   const tableRows = shown.map((i, k) => {
     const b = i.breakout;
     const post = named(i.row) && i.row.url ? `${who(i.row)}, [post](${i.row.url})` : who(i.row);
-    const note = [i.flag?.flag ? FLAG_LABEL[i.flag.flag] : "", b.settling ? "still rising" : "", b.inflatedByYoung ? "young posts in its base" : ""].filter(Boolean).join("; ");
+    // TikTok's own labels (ext.ran_as_ad, ext.created_by_ai, published 29/11/2026).
+    const note = [i.flag?.flag ? FLAG_LABEL[i.flag.flag] : "", i.row.ranAsAd ? "ran as an ad (TikTok says)" : "", i.row.aiMade ? "made with AI (TikTok's label)" : "", b.settling ? "still rising" : "", b.inflatedByYoung ? "young posts in its base" : ""].filter(Boolean).join("; ");
     return `| ${k + 1}${ref(i)} | ${label(i.row.platform)} | ${post.replace(/\|/g, "/")} | ${b.multiple === null ? "?" : fm(b.multiple)}x | ${b.value === null ? "?" : n(b.value)} ${metricWord(i.row.platform)} | median ${b.base === null ? "?" : n(Math.round(b.base))} over ${b.peers} posts | ${note} |`;
   });
   const breakouts = [
@@ -229,6 +230,7 @@ export function buildResult(out: ViralRunOutput, input: PlanInput, deep: boolean
     "A multiple compares a post with its author's usual reach, so it says nothing about how the same post would do on your account. Copy the format and the hook, then judge the result against your own earlier posts.",
     ...(smallViral ? [`${smallViral} of the ${viral.length} break-outs came from accounts under 10,000 followers, where a small usual reach makes a high multiple easier [${f1.id}].`] : []),
     ...(viral.some((i) => i.flag?.flag) ? ["A post with a flag in the Note column may owe part of its reach to something other than the post itself."] : []),
+    ...(viral.some((i) => i.row.ranAsAd) ? [`${viral.filter((i) => i.row.ranAsAd).length === 1 ? "A break-out" : `${viral.filter((i) => i.row.ranAsAd).length} break-outs`} TikTok says ran as an ad: part of the views were bought, so the multiple is not only the post's own.`] : []),
   ].join("\n\n");
 
   const leader = lead[0];

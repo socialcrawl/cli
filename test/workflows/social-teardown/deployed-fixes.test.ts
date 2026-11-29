@@ -87,3 +87,51 @@ describe("SR-14 and SR-55: transcripts", () => {
     assert.match(tmd, /music-only/);
   });
 });
+
+// UDC-01 and UDC-04 (deployed 29/11/2026): the X Article body (twitter/article, req-lFqPvyqoEvnAXuUB;
+// on twitter/tweet req-fOyT3cy2yYOHtGOy) and the link card on X timeline rows (req-FtqBaDC9BoHsDq7s).
+const articleRecord = (status: number, postId: string): TaggedRecord => ({
+  seq: 300, stage: "article", endpoint: "twitter/article", params: { url: `https://x.com/reatools/status/${postId}` }, status, requestId: `req-art-${status}`, walkRequestIds: [], creditsUsed: status === 200 ? 1 : 0, at: NOW.toISOString(), meta: { account: "x:reatools", post_id: postId },
+  body: (status === 200
+    ? { success: true, request_id: "req-art-200", data: { post: { id: postId, content: { text: "a short preview" }, ext: { article_title: "How we doubled our sign-ups in ten weeks", article_text: "In this article I show everything we did. Here is what is inside.", article_word_count: 1354 } } } }
+    : { success: false, request_id: "req-art-404", error: { type: "RESOURCE_NOT_FOUND", message: "This post has no X Article. You were not charged for this request." } }) as ApiBody,
+});
+
+describe("UDC-01: X Article bodies", () => {
+  it("reads an article's title, word count and opening as the post's words", () => {
+    const xa = analyseXAccount([...base, articleRecord(200, "555")], "reatools", NOW);
+    const w = xa.account.words.find((x) => x.postId === "555")!;
+    assert.equal(w.kind, "article");
+    assert.equal(w.title, "How we doubled our sign-ups in ten weeks");
+    assert.equal(w.words, 1354);
+    assert.equal(w.opening, "In this article I show everything we did.");
+  });
+
+  it("writes the article into the Words section, and a free 404 as no article", () => {
+    const recs = [...base, articleRecord(200, "555"), { ...articleRecord(404, "556"), seq: 301 }];
+    const xa = analyseXAccount(recs, "reatools", NOW);
+    const md = renderReport(buildResult({ command: "/social-teardown @reatools", inputs: ["@reatools"], accounts: [xa.account], x: [xa], records: recs, limits: [], errors: [], meta, deep: false, now: NOW }).result.report);
+    const words = md.split("## Words")[1].split("## ")[0];
+    assert.match(words, /Article, post 555: "How we doubled our sign-ups in ten weeks", 1,354 words, opening "In this article I show everything we did\."/);
+    assert.match(words, /Post 556: no article \(404: This post has no X Article\.\)/);
+    assert.doesNotMatch(words, /music-only/);
+  });
+});
+
+describe("UDC-04: the link card on X rows", () => {
+  it("codes a post whose only link is its card as a link card, and counts the card's site among its links", () => {
+    const row = xRow("7", "our new guide is out", null);
+    (row.ext as Record<string, unknown>).card = { type: "summary_large_image", url: "https://www.tmaker.io/guide", title: "The guide" };
+    const p = toXPost(row, "req-card");
+    assert.equal(p.cardUrl, "https://www.tmaker.io/guide");
+    const [c] = codePosts([p], "reatools");
+    assert.equal(c.format, "link_card");
+    assert.match(c.links, /tmaker\.io/);
+  });
+
+  it("leaves a row without a card as it was", () => {
+    const [c] = codePosts([toXPost(xRow("8", "just text", null), "req-plain")], "reatools");
+    assert.equal(c.format, "text");
+    assert.equal(c.links, "");
+  });
+});

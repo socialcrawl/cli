@@ -1,6 +1,7 @@
 // /linkedin-marketing, pure parts. LinkedIn is thin: no view counts (posts are compared on
-// likes), no labels on comments, and a company's own posts need a numeric id the post search
-// does not give (study file 26, SR-38 and SR-39). Each gap is said in the report.
+// likes) and no labels on comments (study file 26, SR-38 and SR-39). Each gap is said in the
+// report. A company's earlier posts are read from its page link, which the API resolves to the
+// company id since 29/11/2026 (req-BNZMHppFNytUPqcA).
 import type { Row } from "../../engine/rows.ts";
 
 /** The least likes a post needs to be measured. One week's search tops out near 40 likes (27/11/2026). */
@@ -42,7 +43,7 @@ export function questionOf(text: string): string {
   return sentence.length > 240 ? `${sentence.slice(0, 239)}…` : sentence;
 }
 
-/** Members' original posts in the window, at or above the floor. Company posts cannot be measured. */
+/** Original posts in the window, at or above the floor: members' and companies' apart, both measured. */
 export function candidatesOf(rows: Row[], since: string, until: string): { people: Row[]; companies: Row[] } {
   const inWindow = rows.filter((r) => {
     const d = (r.publishedAt ?? "").slice(0, 10);

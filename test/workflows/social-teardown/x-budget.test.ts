@@ -83,3 +83,28 @@ describe("the X stages inside their budget", () => {
     assert.equal(X_DEEP.months, 0, "deep reads from the join date");
   });
 });
+
+describe("the X articles (29/11/2026)", () => {
+  it("read the article of an article post among the top posts, 1 credit each, and leave the body off the root reads", async () => {
+    const sent: { endpoint: string; params: Params }[] = [];
+    const kit = fakeKit(sent);
+    const call = kit.call;
+    // One extra original on every timeline page: an X Article post with the most views.
+    kit.call = async (endpoint: string, params: Params = {}) => {
+      const body = await call(endpoint, params);
+      if (endpoint === "twitter/user/tweets" || /^from:/.test(String(params.query ?? ""))) {
+        const items = [...((body.data as any)?.items ?? [])];
+        items.push({ post: { id: "999", url: "https://x.com/reatools/status/999", published_at: "2026-11-20T11:00:00.000Z", content: { text: "my new article" }, author: { username: "reatools" }, engagement: { views: 5_000_000, likes: 900, comments: 40, shares: 80, saves: 300 }, ext: { conversation_id: "999", quoted_post: null, article_url: "https://x.com/i/article/42" } } });
+        return { ...body, data: { ...(body.data as object), items } };
+      }
+      return body;
+    };
+    const t = new Tracker(new Session({ dir: mkdtempSync(path.join(tmpdir(), "sc-x-")), kit, budget: new Budget(100), skill: "social-teardown", version: "0.1.0" }));
+    await runX(t, "@reatools", { ...X_DEFAULTS, now: NOW }, 100);
+    const articles = sent.filter((s) => s.endpoint === "twitter/article");
+    assert.deepEqual(articles.map((s) => s.params.url), ["https://x.com/reatools/status/999"]);
+    assert.ok(t.records.some((r) => r.stage === "article" && r.meta.post_id === "999"));
+    for (const s of sent.filter((x) => x.endpoint === "twitter/tweet")) assert.equal(s.params.article, false);
+    assert.ok(t.spent <= 100, `spent ${t.spent}`);
+  });
+});

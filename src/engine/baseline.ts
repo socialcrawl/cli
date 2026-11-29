@@ -11,7 +11,8 @@
 //   X and TikTok   candidates can still be ranked free by views over followers (Spearman 0.69 on
 //                  X and 0.56 on TikTok against the strict ratio, file 25) to choose whom to read
 //   YouTube, Instagram   pay the page (views over subscribers agreed at 0.18 only)
-//   LinkedIn       pay the page (5 credits an author), so fewer authors fit
+//   LinkedIn       pay the page (5 credits an author), so fewer authors fit; a company author
+//                  is read from its company page link (linkedin/company/posts?url=)
 //   Reddit         the community's median, one 1-credit listing per community: votes belong
 //                  to the community, not the author
 // `profile/full` is never used for a baseline: five times the price for the same page, and a
@@ -110,6 +111,10 @@ export function timelineCall(r: Row, xRead: XBaselineRead = "originals_search"):
     case "youtube":
       return r.channelId ? { endpoint: "youtube/channel/videos", params: { channelId: r.channelId } } : null;
     case "linkedin":
+      // A company author's page link goes straight to its posts: the API resolves the link to the
+      // company id (29/11/2026, req-BNZMHppFNytUPqcA), so no id lookup is paid first. Newest first:
+      // the default order mixes older top posts into the second page (req-IS4JiNdhaCloCNZs).
+      if (r.authorUrl && /linkedin\.com\/company\//i.test(r.authorUrl)) return { endpoint: "linkedin/company/posts", params: { url: r.authorUrl, sort_by: "recent", max_pages: 1 } };
       return r.authorUrl ? { endpoint: "linkedin/profile/posts", params: { url: r.authorUrl } } : null;
     case "reddit":
       return r.community ? { endpoint: "reddit/subreddit", params: { subreddit: r.community, sort: "top", timeframe: "month" } } : null;

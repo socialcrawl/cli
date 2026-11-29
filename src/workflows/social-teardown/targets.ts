@@ -81,9 +81,12 @@ function fromUrl(raw: string): Target {
     if (first === "channel" && parts[1]) return { platform: "youtube", handle: parts[1], channelId: parts[1], url: `https://www.youtube.com/channel/${parts[1]}` };
     return named("youtube", first);
   }
-  if (host === "linkedin.com") {
-    if ((first === "company" || first === "in") && parts[1]) {
-      return { platform: "linkedin", handle: parts[1].toLowerCase(), linkedinKind: first === "company" ? "company" : "member", url: raw.split(/[?#]/)[0] };
+  // LinkedIn's own link forms: country hosts (uk.linkedin.com), school pages and guest pages
+  // (/organization-guest/company/<name>), all read by the API since 29/11/2026.
+  if (host === "linkedin.com" || host.endsWith(".linkedin.com")) {
+    const [kind, name] = parts[0] === "organization-guest" ? parts.slice(1) : parts;
+    if ((kind === "company" || kind === "school" || kind === "in") && name) {
+      return { platform: "linkedin", handle: name.toLowerCase(), linkedinKind: kind === "in" ? "member" : "company", url: raw.split(/[?#]/)[0] };
     }
     throw new TargetError(`"${raw}" is not a LinkedIn member or company page (linkedin.com/in/<name> or linkedin.com/company/<name>).`);
   }

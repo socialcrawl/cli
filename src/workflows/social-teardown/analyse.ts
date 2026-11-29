@@ -134,7 +134,10 @@ export function commentReads(records: TaggedRecord[], handle: string): CommentRe
 
 export interface TranscriptRead {
   postId: string;
-  kind: "transcript" | "screen_text";
+  /** "article": an X Article's body (twitter/article, since 29/11/2026). */
+  kind: "transcript" | "screen_text" | "article";
+  /** An X Article's title; absent on transcripts. */
+  title?: string | null;
   opening: string | null;
   words: number | null;
   status: number;
@@ -152,10 +155,25 @@ function wordsOf(d: any): string {
   return "";
 }
 
+/** An X Article answer: its title, its text and X's own word count. */
+function articleOf(r: TaggedRecord): TranscriptRead {
+  const ext: any = (r.body.data as any)?.post?.ext ?? {};
+  const text = r.status === 200 ? String(ext.article_text ?? ext.article_markdown ?? "").replace(/\s+/g, " ").trim() : "";
+  const err: any = (r.body as any).error;
+  if (!text) {
+    const reason = r.status === 200 ? "the article came back empty" : `${r.status}: ${String(err?.message ?? err?.type ?? "no answer").split(/(?<=[.!?])\s/)[0]}`;
+    return { postId: r.meta.post_id ?? "", kind: "article", title: null, opening: null, words: null, status: r.status, reason, requestId: r.requestId };
+  }
+  const first = text.split(/(?<=[.!?])\s/)[0] ?? text;
+  const words = typeof ext.article_word_count === "number" ? ext.article_word_count : text.split(/\s+/).length;
+  return { postId: r.meta.post_id ?? "", kind: "article", title: typeof ext.article_title === "string" ? ext.article_title : null, opening: first.slice(0, 200), words, status: r.status, reason: null, requestId: r.requestId };
+}
+
 export function transcriptReads(records: TaggedRecord[]): TranscriptRead[] {
   return records
-    .filter((r) => r.stage === "words" || r.stage === "transcript")
+    .filter((r) => r.stage === "words" || r.stage === "transcript" || r.stage === "article")
     .map((r) => {
+      if (r.stage === "article") return articleOf(r);
       const kind: TranscriptRead["kind"] = /screen-text/.test(r.endpoint) ? "screen_text" : "transcript";
       const err: any = (r.body as any).error;
       const text = r.status === 200 ? wordsOf(r.body.data).replace(/\s+/g, " ").trim() : "";

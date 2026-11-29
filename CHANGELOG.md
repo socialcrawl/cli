@@ -2,6 +2,18 @@
 
 Changes to the `socialcrawl` package. Dates are DD/MM/YYYY. A release is published by pushing its tag; see "Release" in the README.
 
+## 0.1.3 (29/11/2026)
+
+Uses what the SocialCrawl API added on 29/11/2026.
+
+- `linkedin-marketing` measures company posts too. A company's earlier posts are read from its page link, so a company page that breaks out is listed with its multiple, as a member's post is.
+- `social-presence` reads a LinkedIn company page's recent posts from its link, so the activity table has its last post and its posts in the last 30 days.
+- `social-teardown` reads the whole X Article behind each article among an account's top posts (1 credit each): the Words section gives its title, its word count and its opening. A post whose only link is its link card now counts as a link post, and the card's site is listed under "Where it sends people".
+- `social-teardown` takes the LinkedIn links LinkedIn itself uses: country hosts such as `uk.linkedin.com`, `/school/` pages and `/organization-guest/company/` pages. Company posts are read newest first.
+- `tiktok-marketing` and `social-viral` say when TikTok reports that a break-out ran as an ad or was made with AI. A break-out that ran as an ad is listed under "What will not copy", because part of its views were bought.
+- `reddit-marketing` leaves out threads that Reddit marks locked or archived from the threads worth a reply, since no one can reply to them.
+- `post-tracker` takes an X Article's own link (`x.com/i/article/<id>`). Its readings skip the article body, which they do not use.
+
 ## 0.1.2 (27/11/2026)
 
 - `socialcrawl init` installs the workflows with `npx skills add socialcrawl/workflows` for the agents it finds, so `npx skills update` keeps them current and each install counts on the skill's page at skills.sh. If that command fails, or a `socialcrawl-<task>` skill from somewhere else is already there, it downloads the workflows and copies them itself, as before.

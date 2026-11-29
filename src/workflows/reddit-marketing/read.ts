@@ -18,6 +18,8 @@ export interface Thread {
   buyer: boolean | null;
   /** The search stage that found it first. */
   stage: string;
+  /** "locked" or "archived" when Reddit says so (post.ext.locked / archived, since 29/11/2026): no one can reply. Null when open or not said. */
+  closed: "locked" | "archived" | null;
 }
 
 /** Every thread of the search responses, once each; the first copy wins. */
@@ -38,6 +40,7 @@ export function threadsOf(records: (ResponseRecord & { stage?: string; name?: st
         intent: typeof intent?.label === "string" ? intent.label : null,
         buyer: typeof intent?.buyer === "boolean" ? intent.buyer : null,
         stage: rec.stage ?? rec.name ?? rec.endpoint,
+        closed: it?.post?.ext?.locked === true ? "locked" : it?.post?.ext?.archived === true ? "archived" : null,
       });
     }
   }
@@ -270,14 +273,15 @@ const ruleLine = (community: string, c: Community | undefined, failed: boolean):
 
 /**
  * Recent threads where people ask for a tool (the API's intent label, or a title that asks), never
- * promotional ones. Fresher threads with fewer replies rank first: an answer there is still seen.
+ * promotional, locked or archived ones. Fresher threads with fewer replies rank first: an answer there is still seen.
  */
 export function opportunities(threads: Thread[], communities: Map<string, Community>, now: Date, max = MAX_OPPORTUNITIES, rulesFailed: string[] = []): Opportunity[] {
   const byName = new Map([...communities].map(([k, v]) => [k.toLowerCase(), v]));
   const failed = new Set(rulesFailed.map((c) => c.toLowerCase()));
   const out: Opportunity[] = [];
   for (const t of threads) {
-    if (t.intent === "promoting" || !t.row.publishedAt || !t.row.community) continue;
+    // A locked or archived thread takes no reply, however well it fits.
+    if (t.intent === "promoting" || t.closed !== null || !t.row.publishedAt || !t.row.community) continue;
     const asks = (t.intent !== null && ASKING_INTENTS.has(t.intent)) || /\?\s*$/.test(t.title);
     if (!asks) continue;
     const ageDays = (now.getTime() - Date.parse(t.row.publishedAt)) / 86_400_000;

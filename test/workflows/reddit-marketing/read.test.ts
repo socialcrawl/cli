@@ -135,4 +135,22 @@ describe("where a disclosed reply would help", () => {
   it("ranks the fewest replies first among threads of the same week, so an answer is still seen", () => {
     for (let i = 1; i < o.length; i++) assert.ok(o[i - 1].score >= o[i].score);
   });
+
+  it("leaves out a locked or an archived thread, where no one can reply (post.ext.locked and archived, 29/11/2026)", () => {
+    const t050 = threads.find((t) => t.row.id === "t050")!;
+    assert.equal(t050.closed, null, "null and missing fields are unknown, so the thread stays");
+    const locked = threads.map((t) => (t.row.id === "t050" ? { ...t, closed: "locked" as const } : t));
+    assert.ok(!opportunities(locked, communities, NOW).some((x) => x.thread.row.id === "t050"));
+    const archived = threads.map((t) => (t.row.id === "t050" ? { ...t, closed: "archived" as const } : t));
+    assert.ok(!opportunities(archived, communities, NOW).some((x) => x.thread.row.id === "t050"));
+  });
+
+  it("reads locked and archived from the thread's row, true only", () => {
+    const rec = { endpoint: "reddit/search", requestId: "r", body: { data: { items: [
+      { post: { id: "a", content: { text: "Which CMS?" }, author: { username: "u" }, ext: { subreddit: "cms", title: "Which CMS?", locked: true } } },
+      { post: { id: "b", content: { text: "Any CMS?" }, author: { username: "u" }, ext: { subreddit: "cms", title: "Any CMS?", archived: true, locked: false } } },
+      { post: { id: "c", content: { text: "CMS?" }, author: { username: "u" }, ext: { subreddit: "cms", title: "CMS?", locked: null, archived: false } } },
+    ] } } };
+    assert.deepEqual(threadsOf([rec]).map((t) => t.closed), ["locked", "archived", null]);
+  });
 });

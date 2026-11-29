@@ -219,7 +219,7 @@ export const workflow: Workflow = {
     return {
       expected: find + 3,
       max: Math.min(33 + 10, 100),
-      lines: [`The search: about ${find} credits (${input.type}), priced for free before it runs.`, "Recent posts: 1 credit for each confirmed or judged account (5 for a LinkedIn person)."],
+      lines: [`The search: about ${find} credits (${input.type}), priced for free before it runs.`, "Recent posts: 1 credit for each confirmed or judged account (5 for a LinkedIn member or company page)."],
     };
   },
   async run(session, args) {

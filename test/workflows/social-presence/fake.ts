@@ -8,7 +8,8 @@ const ev = (o: Partial<Evidence> = {}): Evidence & { domain: string; domain_sour
 });
 
 export function platform(name: string, handle: string | null, level: string, confidence: number, evidence: Partial<Evidence>, followers: number | null, accepted: boolean) {
-  const url = handle ? `https://example.invalid/${name}/${handle.replace(/^@/, "")}` : null;
+  // LinkedIn answers with the company page link, as prism/find-accounts does; the rest are made up.
+  const url = !handle ? null : name === "linkedin" ? `https://www.linkedin.com/company/${handle}/` : `https://example.invalid/${name}/${handle.replace(/^@/, "")}`;
   return {
     platform: name,
     status: "ok",

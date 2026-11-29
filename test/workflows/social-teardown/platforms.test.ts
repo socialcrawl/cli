@@ -55,6 +55,15 @@ describe("timelines", () => {
     assert.equal(c.params.company_id, "30898036");
   });
 
+  it("asks for a LinkedIn company's posts by its page link when the profile gave no id (the API resolves the link, 29/11/2026)", () => {
+    const [c] = ADAPTERS.linkedin.timeline(parseTarget("https://www.linkedin.com/company/booking.com/"), { id: null }, {});
+    assert.equal(c.endpoint, "linkedin/company/posts");
+    assert.equal(c.params.url, "https://www.linkedin.com/company/booking.com/");
+    assert.equal(c.params.company_id, undefined);
+    // Newest first: the default order puts older top posts on the second page (req-IS4JiNdhaCloCNZs; recent: req-siRLzCB2wYt12r9J).
+    assert.equal(c.params.sort_by, "recent");
+  });
+
   it("passes a window when the person gives one", () => {
     const [c] = ADAPTERS.tiktok.timeline(parseTarget("tiktok:notionhq"), {}, { since: "2026-09-01", until: "2026-11-01" });
     assert.equal(c.params.since, "2026-09-01");

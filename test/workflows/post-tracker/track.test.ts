@@ -38,6 +38,8 @@ describe("post-tracker: links", () => {
     assert.deepEqual(postOf("https://www.youtube.com/watch?v=MGnMmHcIEZE"), { platform: "youtube", id: "MGnMmHcIEZE", endpoint: "youtube/video" });
     assert.deepEqual(postOf("https://youtube.com/shorts/qEkC_oE_SoQ"), { platform: "youtube", id: "qEkC_oE_SoQ", endpoint: "youtube/video", short: true });
     assert.deepEqual(postOf("https://www.reddit.com/r/linux/comments/1y4prjg/linus_torvalds/"), { platform: "reddit", id: "1y4prjg", endpoint: "reddit/post" });
+    // An X Article's own link: twitter/tweet reads it since 29/11/2026 (req-A2vPXZXKbv2OzlbV).
+    assert.deepEqual(postOf("https://x.com/i/article/2122687230921576448"), { platform: "x", id: "article-2122687230921576448", endpoint: "twitter/tweet" });
     assert.throws(() => postOf("https://example.com/post/1"), /a post link from X, TikTok, Instagram, YouTube or Reddit/);
   });
 });
@@ -78,6 +80,8 @@ describe("post-tracker: readings over time", () => {
     const base = kit.sent.find((s) => s.endpoint === "twitter/search/tweets");
     assert.equal(base?.params.judgments, "off", "a baseline is never topic-filtered");
     assert.equal(out.multiple, 10);
+    // A reading needs the numbers only, so an X Article's body is left off.
+    assert.equal(kit.sent.find((s) => s.endpoint === "twitter/tweet")?.params.article, false);
   });
 
   it("reads a YouTube channel's size once when the video read carries none, and keeps it", async () => {

@@ -31,6 +31,8 @@ export interface XPost {
   conversationId: string | null;
   retweetOf: { id: string; author: string; text: string } | null;
   articleUrl: string | null;
+  /** The link card's own link (ext.card.url, published since 29/11/2026), or null. Absent on older rows. */
+  cardUrl?: string | null;
   /** The post this one quotes (ext.quoted_post, read since 27/11/2026), or null. */
   quoted: { id: string; author: string } | null;
   /** True when the row carries the quoted-post field at all; older rows do not. */
@@ -115,6 +117,7 @@ export function toXPost(post: any, requestId: string): XPost {
     conversationId: x.conversation_id ?? null,
     retweetOf: rt ? { id: String(rt.id), author: rt.author?.username ?? "", text: rt.text ?? "" } : null,
     articleUrl: x.article_url ?? null,
+    cardUrl: typeof x.card?.url === "string" && x.card.url ? x.card.url : null,
     quoted: x.quoted_post?.id ? { id: String(x.quoted_post.id), author: String(x.quoted_post.author?.username ?? "") } : null,
     quotedRead: Object.prototype.hasOwnProperty.call(x, "quoted_post"),
     requestId,
@@ -352,8 +355,10 @@ export function codePosts(posts: XPost[], handle: string): CodedPost[] {
   }
   const coded = [...byId.values()].map((p): CodedPost => {
     const links = urlsIn(p.text);
+    // The card's link counts for the format and the link list; the hook and the call to action read the text only.
+    const withCard = p.cardUrl ? [...links, p.cardUrl] : links;
     const kind = kindOf(p, handle, heads);
-    const format = formatOf(p, links);
+    const format = formatOf(p, withCard);
     const hook = hookOf(p.text);
     const { artefact, name } = artefactOf(p.text, links);
     const cta = ctaOf(p.text, links);
@@ -382,7 +387,7 @@ export function codePosts(posts: XPost[], handle: string): CodedPost[] {
       gated: ["comment_to_get", "rt_to_get", "follow_to_get"].includes(cta) ? "yes" : "no",
       partner_tag: partnersOf(p.text).join(";") || "none",
       mentions: mentionsOf(p.text).join(";"),
-      links: [...new Set([...links, ...(p.articleUrl ? [p.articleUrl] : [])].map(domainOf).filter(Boolean))].join(";"),
+      links: [...new Set([...withCard, ...(p.articleUrl ? [p.articleUrl] : [])].map(domainOf).filter(Boolean))].join(";"),
       views: p.views,
       likes: p.likes,
       reposts: p.reposts,

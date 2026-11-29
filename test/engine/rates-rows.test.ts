@@ -36,6 +36,8 @@ const ROWS: Record<string, { page: number; walks: boolean; topicHold?: number; p
   "threads/user/posts": { page: 1, walks: false },
   "threads/post/comments": { page: 1, walks: false },
   "twitter/user/media": { page: 1, walks: true },
+  // 29/11/2026: the X Article body, 1 credit (a post that is no article is a free 404).
+  "twitter/article": { page: 1, walks: false },
 };
 
 describe("the rate rows the workflows call", () => {

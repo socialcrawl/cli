@@ -12,6 +12,8 @@
 //   5 amplifiers        twitter/tweet/retweeters
 //   6 replies           twitter/tweet/replies, with the API's free question / intent / complaint labels
 //   7 transcripts       twitter/tweet/transcript for the video posts of the depth set (10 credits each)
+//   7b articles         twitter/article for the X Article posts of the depth set (1 credit each):
+//                       the title, the body and its word count, where the timeline gives a preview
 //   8 off-platform      github/repo for each repository the account links
 //   9 Reddit footprint  reddit/search for the handle and the top launch names
 //  10 first hours       twitter/search/tweets for other accounts naming the handle or the launch's
@@ -140,7 +142,8 @@ export async function runX(t: Tracker, handleIn: string, opts: XOptions, budget:
   // 2b missing roots: X search leaves some posts out, but the account's own replies under them
   // still point at them by conversation id. A root with 3 or more own replies is fetched by id.
   const roots = missingRoots(postsFromRecords(mine()), handle);
-  await share("timeline", shares.roots, roots.map((id) => ({ endpoint: "twitter/tweet", params: { url: `https://x.com/${handle}/status/${id}` }, meta: { root: id } })));
+  // The roots are coded like timeline rows, so an article root's body is left off (article=false saves the extra read).
+  await share("timeline", shares.roots, roots.map((id) => ({ endpoint: "twitter/tweet", params: { url: `https://x.com/${handle}/status/${id}`, article: false }, meta: { root: id } })));
 
   // 3 code, then 4 the depth set
   const coded = codePosts(postsFromRecords(mine()), handle);
@@ -155,6 +158,10 @@ export async function runX(t: Tracker, handleIn: string, opts: XOptions, budget:
   // 7 transcripts
   const videos = depth.filter((id) => coded.find((c) => c.post_id === id)?.format === "video").slice(0, opts.transcripts);
   await share("transcript", shares.transcript * Math.max(1, videos.length), videos.map((id) => ({ endpoint: "twitter/tweet/transcript", params: { url: urlOf(id) }, meta: { post_id: id } })));
+
+  // 7b articles: the whole X Article behind each article post of the depth set, 1 credit each.
+  const articles = depth.filter((id) => coded.find((c) => c.post_id === id)?.format === "article");
+  await share("article", articles.length, articles.map((id) => ({ endpoint: "twitter/article", params: { url: urlOf(id) }, meta: { post_id: id } })));
 
   // 8 off-platform: GitHub
   const repos = [...new Set(coded.filter((c) => c.kind !== "retweet").map((c) => urlsIn(c.text).map(repoOf).find(Boolean)).filter((x): x is string => Boolean(x)))].slice(0, opts.repos);

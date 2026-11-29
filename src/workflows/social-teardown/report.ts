@@ -321,11 +321,15 @@ export function buildResult(input: BuildInput): Built {
   per("Words", (a) => {
     if (!a.words.length) return [cite("No transcript was read in this run.", "unknown", [])];
     const caveat = "on music-only videos the transcript lane has returned words that were never spoken; check a surprising opening by ear";
-    return a.words.map((w) =>
-      w.opening
+    return a.words.map((w) => {
+      if (w.kind === "article")
+        return w.opening
+          ? cite(`Article, post ${w.postId}: ${w.title ? `"${cut(w.title, 100)}", ` : ""}${n(w.words)} words, opening "${cut(w.opening, 120)}".`, "seen", [w.requestId])
+          : cite(`Post ${w.postId}: no article (${w.reason}).`, "unknown", [w.requestId]);
+      return w.opening
         ? cite(`${w.kind === "screen_text" ? "On screen" : "Spoken"}, post ${w.postId}: ${w.words} words, opening "${cut(w.opening, 120)}".`, "seen", [w.requestId], w.kind === "transcript" && a.platform !== "x" ? [caveat] : [])
-        : cite(`Post ${w.postId}: no ${w.kind === "screen_text" ? "on-screen text" : "transcript"} (${w.reason}).`, "unknown", [w.requestId]),
-    );
+        : cite(`Post ${w.postId}: no ${w.kind === "screen_text" ? "on-screen text" : "transcript"} (${w.reason}).`, "unknown", [w.requestId]);
+    });
   });
 
   // ── Where it sends people
